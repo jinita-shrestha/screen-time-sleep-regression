@@ -1,0 +1,435 @@
+---
+title: "Digital Habits and Their Impact on Mental Wellness and Productivity"
+author: "Jinita Shrestha"
+date: "2025-12-11"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+digital <- read.csv(file="ScreenTime vs MentalWellness.csv")
+#head(digital)
+#str(digital)
+digital$gender <- as.factor(digital$gender)
+digital$work_mode <- as.factor(digital$work_mode)
+digital$occupation <- as.factor(digital$occupation)
+digital$sleep_quality_1_5 <- as.factor(digital$sleep_quality_1_5)
+digital$X <- NULL
+digital$user_id <- NULL
+head(digital)
+```
+
+## 1. Introduction
+
+### 1.1 Motivation of the Project
+
+Sleep is important for overall health, yet many adults struggle to get enough sleep in a world filled with constant digital activity. High screen usage, especially through phones and computers, has raised concerns about its impact on sleep. Along with screen time, factors such as stress, exercise, and sleep quality may also influence how long people sleep.\
+
+This project aims to examine how digital habits and wellness factors relate to sleep duration and identify which behaviors play the strongest role.
+
+### 1.2 Research Questions
+
+This study focuses on the following research questions:
+
+1.  How does daily screen time relate to sleep duration?
+
+2.  Do stress level, exercise, and other lifestyle factors significantly predict sleep hours?
+
+3.  Which variables overall provide the best prediction of sleep duration?
+
+4.  Does sleep quality modify the relationship between screen time and sleep duration?
+
+### 1.3 Dataset Description
+
+The dataset of **400 adult participants** with variables describing digital behavior, wellness, and demographics is used for this project. The variables are grouped into the following categories:
+
+-   **Sleep Measures:** Sleep hours (response), Sleep quality (1–4)
+
+-   **Digital Usage:** Daily screen time, work screen hours, leisure screen hours
+
+-   **Lifestyle & Wellness:** Stress level (0–10), weekly exercise minutes, social hours per week, productivity score
+
+-   **Demographics:** Age, gender, occupation, work mode
+
+The primary response variable in this study is **sleep_hours** (average hours of sleep per night).
+
+## 2. Results
+
+### 2.1 Summary Statistics
+
+The key variables were first examined to provide an overview of general sleep patterns and daily habits before the regression analysis was conducted.
+
+```{r ,  echo=FALSE}
+hist(digital$sleep_hours,
+main = "Distribution of Sleep Hours",
+xlab = "Sleep Hours",
+col = "lightblue")
+```
+
+The distribution of sleep hours is **approximately unimodal** with a clear **single peak** around **7 hours**, indicating this is the most common sleep duration among participants. The **center** of the distribution also appears to fall near 7 hours.
+
+The shape of the distribution is bell-shaped (almost symmetric), but with a slight left (negative) skew, meaning there are slightly more individuals who report lower sleep times (5–6 hours) than extremely high sleepers (9–10 hours). Overall, the distribution shows that most participants fall within a normal sleep range, with very few reporting extremely short or long sleep durations.
+
+```{r ,  echo=FALSE}
+summary(digital[, c("sleep_hours",
+                 "screen_time_hours",
+                 "work_screen_hours",
+                 "leisure_screen_hours",
+                 "stress_level_0_10",
+                 "exercise_minutes_per_week",
+                 "social_hours_per_week")])
+
+```
+
+The summary of the variables shows that most people in the sample sleep around 7 hours each night, which falls within a typical sleep range for adults. On average, participants spend about 9 hours a day on screens, and much of that time comes from leisure use rather than work. Many individuals also report feeling high levels of stress, with scores close to 9 out of 10. Exercise and social time differ a lot from person to person , some are very active and social, while others get little to no weekly activity or interaction.
+
+### 2.2 Simple Regression
+
+A simple linear regression was conducted to examine whether daily screen time was associated with sleep duration. The relationship was visualized using a scatterplot, and model estimates were used to assess the direction and strength of the association before including additional predictors in the full regression model.
+
+```{r}
+fit <- lm(sleep_hours ~  screen_time_hours, data=digital)
+summary(fit)
+```
+
+A significant negative association was found between screen time and sleep duration (**p \< 0.001**). The estimated slope of **–0.113** indicates that higher screen time was associated with lower sleep duration. The model explained about **11% of the variability** in sleep hours , showing that screen time alone is a meaningful, but limited, predictor of sleep.
+
+Therefore, the null hypothesis was **rejected**, and it was concluded that daily screen time is significantly related to sleep duration.
+
+```{r,  echo=FALSE}
+# Sleep vs total screen time
+plot(digital$screen_time_hours, digital$sleep_hours,
+     xlab = "Daily Screen Time (hours)",
+     ylab = "Sleep Hours",
+     main = "Sleep Hours vs Daily Screen Time")
+
+```
+
+A scatterplot of sleep hours and daily screen time was reviewed to assess their relationship. A slight negative trend was observed, suggesting that individuals with higher screen exposure may sleep fewer hours.
+
+### 2.3 Additional Scatterplots
+
+Additional scatterplots were reviewed to explore the relationships between sleep duration and other key predictors, including work-related screen exposure and stress levels. These visuals were used to support model selection by assessing whether linear patterns were present.
+
+```{r,  echo=FALSE}
+
+# Sleep vs work screen hours
+par(mfrow=c(1,2))
+plot(digital$work_screen_hours, digital$sleep_hours,
+     xlab = "Work Screen Time (hours)",
+     ylab = "Sleep Hours",
+     main = "Sleep Hours vs Work Screen Time")
+
+# Sleep vs stress level
+plot(digital$stress_level_0_10, digital$sleep_hours,
+     xlab = "Stress Level (0–10)",
+     ylab = "Sleep Hours",
+     main = "Sleep Hours vs Stress Level")
+par(mfrow=c(1,1))
+```
+
+A scatter plot of sleep hours and work screen time was examined. No strong visual trend was observed, suggesting that work-related screen use alone may not strongly predict sleep duration.
+
+A scatterplot of sleep hours and stress level was reviewed. A slight negative pattern was visible, where individuals with higher stress tended to report lower sleep duration.
+
+### 2.3 Correlation Analysis
+
+Correlations among the numeric variables were reviewed to identify linear relationships and potential multicollinearity issues before fitting the regression model.
+
+```{r,  echo=FALSE}
+numeric_vars <- digital[, sapply(digital, is.numeric)]
+cor(numeric_vars)
+#pairs(numeric_vars, lower.panel = NULL)
+
+```
+
+Sleep duration was found to have a **moderate negative correlation** with total daily screen time $r≈−0.33$, suggesting that individuals who spent more hours on digital devices tended to sleep fewer hours on average. Stress level also demonstrated a **moderate negative association** with sleep duration $r≈−0.48$, indicating that higher stress was generally linked to reduced sleep. Weekly exercise showed a small positive correlation with sleep hours $r≈0.19$, implying that greater physical activity may contribute to slightly better sleep.
+
+Correlations among the predictors revealed several strong relationships. In particular, daily screen time and stress level were **strongly positively correlated** $r≈0.70$, meaning higher screen use was associated with higher stress. Productivity and mental wellness index exhibited **very strong negative and positive correlations** with stress level, respectively $∣r∣>0.87$, and productivity and mental wellness index were **highly positively correlated** with each other $r≈0.90$. These relationships indicated that these three variables were capturing very similar underlying constructs.
+
+Due to these extremely high correlations, the mental wellness index was identified as a redundant predictor and later removed from the regression model to reduce multicollinearity and improve model interpretability.
+
+### 2.4 Multicollinearity Check
+
+```{r ,  echo=FALSE}
+library(car)
+mod_full_vif <- lm(sleep_hours ~ . - work_screen_hours - leisure_screen_hours, data = digital)
+vif(mod_full_vif)
+```
+
+Multicollinearity was assessed using Variance Inflation Factors (VIF). Most predictors had VIF values below 5, indicating no major issues. However, stress_level_0_10 (VIF = 9.28), productivity_0_100 (VIF = 7.30), and mental_wellness_index_0_100 (VIF = 16.69) showed moderate to severe multicollinearity. The mental wellness index was removed from the model due to high redundancy with stress and productivity measures. This improved model stability and interpretability while retaining conceptually important predictors.
+
+### 2.5 Multiple Regression Model After Removing High-VIF Predictors
+
+A multiple regression model was fitted using the remaining predictors after removing variables that exhibited high multicollinearity. This model served as the starting point for further model refinement and variable selection.
+
+#### Global F-Test
+
+#### Hypotheses :
+
+$H_0 : \beta_1 = \beta_2= ... = \beta_{17} = 0$
+
+$H_1 : ALOI$
+
+```{r}
+mod_full <- lm(
+  sleep_hours ~ screen_time_hours +
+    stress_level_0_10 +
+    exercise_minutes_per_week +
+    social_hours_per_week +
+    age +
+    gender +
+    work_mode +
+    occupation +
+    sleep_quality_1_5 +
+    productivity_0_100 ,
+  data = digital
+)
+
+summary(mod_full)
+
+```
+
+#### Results :
+
+-   F- statistic: F= 18.2
+
+-   p-value \<0.001
+
+#### Decision :
+
+Because the p-value is less than 0.05. We **reject the null hypothesis**, sufficient evidence to conclude that he multiple regression model including screen time, stress, age, exercise, social hours, gender, work mode, occupation, sleep quality and productivity significantly explained variation in sleep duration (F(16, 383) = 18.2, p \<0.001).
+
+#### Adjusted R² = 0.4229
+
+About 42.29% **of the variability** in sleep hours can be explained by the model.
+
+### **Interpretation of Key Predictors**
+
+-   **Sleep Quality (p \< 0.001)**\
+    The strongest predictor.\
+    Individuals reporting better sleep quality slept **0.84–1.63 more hours** than those in the lowest category, holding all else constant.
+
+-   **Exercise Minutes (p = 0.009)**\
+    A small positive effect, where increasing weekly exercise was associated with slightly longer sleep duration.
+
+-   **Screen Time & Stress**\
+    Both showed **negative trends**, but were not statistically significant after adjusting for other variables.\
+    This suggests their effects may be accounted for by more influential wellness factors, such as sleep quality.
+
+Most demographic variables (age, gender, job, work mode) showed **little to no effect** on sleep duration in this model.
+
+### 2.6 Residual Analysis
+
+Residual diagnostics were examined to evaluate whether the assumptions of the multiple linear regression model were reasonably satisfied.
+
+```{r}
+par(mfrow=c(1,2))
+plot(mod_full,1)
+plot(mod_full,5)
+par(mfrow=c(1,1))
+
+```
+
+The **Residuals vs. Fitted Values** plot indicated that the residuals were randomly dispersed around zero, suggesting that the assumptions of linearity and constant variance were not noticeably violated. No distinct curvature or increasing spread of residuals was observed across fitted values.
+
+```{r}
+h <- hatvalues(mod_full)
+which(h > ( 2*17/400) )
+```
+
+```{r}
+r <- rstandard(mod_full)
+which(abs(r) > 3)
+
+```
+
+```{r}
+d <- cooks.distance(mod_full)
+which(d>0.5)
+```
+
+The **Residuals vs. Leverage** plot was used to assess the presence of potential influential observations. Standardized residuals were largely contained within the acceptable ±3 range, with the exception of a single observation (ID 308), which exceeded this threshold and therefore represented a potential outlier. High-leverage points were identified using the cutoff :$h_i > \frac{2(k+1)}{n}$and 26 observations surpassed this value. However, Cook’s distance values for all cases were below 0.5, indicating that none of these observations exerted a concerning level of influence on the fitted model.
+
+Overall, the residual analysis supported that the regression assumptions were reasonably satisfied, and the fitted model was found to be appropriate for interpretation without requiring removal or adjustment of any observations.
+
+### 2.7 Variable Selection using Stepwise Selection (AIC)
+
+Stepwise model selection was performed using AIC to identify the most efficient combination of predictors while retaining strong explanatory performance. Variables that did not meaningfully contribute to the prediction of sleep duration were progressively removed.
+
+```{r}
+mod_step <- step(mod_full, scope = ~ 1,  direction="both")
+summary(mod_step)
+```
+
+The final stepwise-selected model retained screen time, stress level, weekly exercise, age, and sleep quality, showing that these predictors explained most of the variation in sleep duration.
+
+The model remained statistically significant overall (F(7, 392) = 43.79, p \< 0.001) and explained about **43%** of the variability in sleep duration (Adjusted R-squared: 0.4288).
+
+Among the retained variables, **sleep quality** was the strongest contributor, adding 1–2 extra sleep hours for individuals reporting better sleep quality. Exercise also had a significant positive association, while screen time and stress level showed weak negative effects.
+
+#### Regression Equation :
+
+$\widehat{\text{Sleep Hours}} =
+7.049 - 0.0296(\text{Screen Time}) - 0.0474(\text{Stress}) + 0.00124(\text{Exercise}) + 0.00624(\text{Age}) \\ + 0.852(\text{SQ}_2) + 1.174(\text{SQ}_3) + 1.750(\text{SQ}_4)$
+
+where,
+
+$SQ_2 = \begin{cases} 1, & \text{if sleep_quality = 2}\\ 0, & \text{otherwise} \end{cases} \hspace{.25in} SQ_3 = \begin{cases} 1, & \text{if  sleep_quality = 3}\\ 0, & \text{otherwise} \end{cases} \hspace{.25in} SQ_4 = \begin{cases} 1, & \text{if  sleep_quality = 4}\\ 0, & \text{otherwise} \end{cases}$
+
+#### Interpretation of Regression Coefficients :
+
+**Intercept (7.049)**
+
+The average sleep duration for an individual with lowest sleep quality (1) is **7.049 hours**, keeping other variables constant.
+
+**Screen Time (β = –0.0296)**\
+
+For each additional hour of daily screen time, sleep duration **decreases by approximately 0.03 hours** , keeping other variables constant.
+
+**Stress Level (β = –0.0474)**\
+
+A one-unit increase in perceived stress (0–10 scale) is associated with **0.05 fewer hours** of sleep , holding other predictors constant.
+
+**Exercise Minutes (β = 0.00124)**\
+
+For every additional 100 minutes of weekly exercise, sleep duration **increases by \~0.12 hours** , keeping other variables zero.
+
+**Age (β = 0.00624)**\
+
+Each additional year of age is associated with **approx. 0.006 more hours** of sleep with other variables held constant.
+
+**SQ = 2 (β = 0.852, p \< 0.001)**\
+Participants who rated their sleep quality as level 2 were estimated to sleep **approximately 0.85 hours longer** than those at level 1 , with other variables held constant.
+
+**SQ = 3 (β = 1.174, p \< 0.001)**\
+Participants with sleep quality level 3 were predicted to sleep **around 1.17 additional hours** per night compared to the baseline group, with other variables held constant.
+
+**SQ = 4 (β = 1.750, p \< 0.001)**\
+Those reporting the highest sleep quality (level 4) were estimated to sleep **about 1.75 more hours** relative to level 1, with other variables held constant.
+
+#### ANOVA Model Comparison
+
+A nested ANOVA was performed to compare the full regression model with the reduced stepwise-selected model.
+
+Hypotheses:
+
+$H_0: \beta_4 = \beta_6 = \beta_7 = \beta_8 = \beta_9 = \beta_{10} = \beta_{11} = \beta_{12} = \beta_{13} = 0$
+
+$H_1: ALOI$
+
+```{r}
+anova(mod_step, mod_full)
+
+```
+
+#### Result & Conclusion
+
+-   F(10, 382) = 0.60, p = 0.816
+
+#### Decision:
+
+Fail to reject $H_0$. There is no evidence that including gender, work mode, occupation, or productivity improves the ability of the model to predict sleep duration. The simpler stepwise-selected model is preferred.
+
+### 2.8 Interaction Effect Analysis
+
+An interaction term between daily screen time and sleep quality was included to assess whether the effect of screen exposure on sleep duration differed across self-reported sleep quality levels.
+
+```{r}
+mod_interaction <- lm(
+  sleep_hours ~ screen_time_hours * sleep_quality_1_5 +
+    stress_level_0_10 +
+    exercise_minutes_per_week +
+    age,
+  data = digital
+)
+
+summary(mod_interaction)
+```
+
+#### Regression Equation:
+
+$$
+\begin{aligned}
+\widehat{sleephours} =\ & 7.1817 
+- 0.0344\,(\text{ScreenTime}) 
++ 0.7798\,(\text{SQ}_2)
++ 0.6098\,(\text{SQ}_3) \\
+& - 0.9820\,(\text{SQ}_4)
+- 0.0570\,(\text{Stress})
++ 0.00119\,(\text{Exercise}) \\
+& + 0.00635\,(\text{Age})
++ 0.00595\,(\text{ScreenTime} \times \text{SQ}_2) \\
+& + 0.06886\,(\text{ScreenTime} \times \text{SQ}_3)
++ 0.3957\,(\text{ScreenTime} \times \text{SQ}_4)
+\end{aligned}
+$$
+
+where,
+
+$SQ_2 = \begin{cases} 1, & \text{if sleep_quality = 2}\\ 0, & \text{otherwise} \end{cases} \hspace{.25in} SQ_3 = \begin{cases} 1, & \text{if  sleep_quality = 3}\\ 0, & \text{otherwise} \end{cases} \hspace{.25in} SQ_4 = \begin{cases} 1, & \text{if  sleep_quality = 4}\\ 0, & \text{otherwise} \end{cases}$
+
+#### Results & Interpretation :
+
+The interaction model remained statistically significant overall (F(10, 389) = 30.93, p \< 0.001), and the proportion of explained variance was similar to the reduced model without the interaction (Adjusted R-squared: 0.4286 ).
+
+However, none of the interaction terms were statistically significant (all p \> 0.10), indicating that the relationship between screen time and sleep duration **did not change meaningfully** across different sleep quality categories. In other words, while individuals with higher sleep quality slept more overall, the **negative trend between screen time and sleep duration was consistent** across all quality levels.
+
+Given the lack of significant interaction effects and no improvement in model performance, the simpler reduced model without interaction was retained as the final model for interpretation.
+
+#### Hypothesis Test for Interaction Effect
+
+$H_0: \beta_\text{ScreenTime * SQ_2} = \beta_\text{ScreenTime * SQ_3} = \beta_\text{ScreenTime * SQ_4} = 0$
+
+$H_1: ALOI$
+
+```{r}
+anova(mod_step, mod_interaction)
+
+```
+
+An interaction between daily screen time and sleep quality was included to determine whether screen time influences sleep duration differently based on self-reported sleep quality. All interaction terms were non-significant (p \> 0.05), and the model comparison showed that adding the interaction did not significantly improve model fit (F(3,389) = 0.95, p = 0.416).
+
+This indicates that while individuals with higher sleep quality tend to sleep longer overall, the effect of screen time on total sleep duration appears consistent regardless of sleep quality level.
+
+```{r}
+colors <- c("blue", "green", "orange", "red")
+
+plot(digital$screen_time_hours,
+     digital$sleep_hours,
+     col = colors[digital$sleep_quality_1_5],
+     pch = 16,
+     xlab = "Daily Screen Time (hours)",
+     ylab = "Sleep Hours",
+     main = "Sleep vs Screen Time by Sleep Quality (1 = Low, 4 = High)")
+
+legend("topright",
+       legend = levels(digital$sleep_quality_1_5),
+       col = colors,
+       pch = 16,
+       title = "Sleep Quality")
+
+```
+
+Scatterplot of daily screen time vs. sleep duration, colored by self-reported sleep quality (1 = low, 4 = high). Individuals with higher sleep quality generally report longer sleep duration. However, the slopes appear roughly similar across sleep quality groups, which is consistent with the regression results showing that the interaction between screen time and sleep quality is not statistically significant.
+
+## 3. Discussion
+
+### 3.1 Concluding Remarks
+
+This study examined the relationship between sleep duration and wellness-related behaviors and digital habits. About 43% of the variation in sleep hours was explained by the final regression model, suggesting that the predictors included made a significant contribution to our understanding of sleep behavior. Higher-rated sleep quality was linked to 1-2 extra hours of sleep per night compared to the lowest-rated group, making it the strongest predictor. Additionally, there was a statistically significant positive correlation between weekly physical activity and longer sleep duration. On the other hand, screen time and stress levels showed weak negative effects that did not stay strongly significant after controlling for other factors, indicating a small independent impact on the amount of time spent sleeping overall in this dataset.
+
+### 3.2 Limitations
+
+There are few limitations to be considered. The dataset is cross-sectional and relies on self-reported measures, introducing the possibility of recall or subjective bias. Contextual details , such as the timing of screen exposure or exercise were not included, which may obscure more specific behavioral patterns affecting sleep. Additionally, although the model incorporated a range of lifestyle variables, other unmeasured influences such as environmental factors or underlying health conditions may also affect sleep duration.
+
+### 3.3 What Could Be Done Different
+
+If I were to redo this analysis, I would make several refinements to strengthen the modeling process. I would explore potential non-linear effects to determine whether certain predictors, such as screen time or stress, may have stronger impacts beyond particular thresholds.
+
+I would also apply additional diagnostic checks to more thoroughly verify model assumptions. Furthermore, I would consider alternative regression techniques that better handle multicollinearity and could improve prediction accuracy. Finally, I would compare results across different subsets of predictors to ensure that the final model remains both efficient and easy to interpret.
+
+### 3.4 Future Research Directions
+
+Future work could expand on this analysis by applying additional statistical methods using the existing dataset. A logistic regression model, for instance, could be used to categorize people into groups like "short sleep" and "adequate sleep" (≥ 7 hours), which would help determine which behaviors increase or decrease a person's likelihood of getting enough sleep. It may also be useful to explore potential non-linear patterns and more complex interactions to see whether certain combinations of habits have a stronger influence on sleep outcomes than each factor alone.
+
+Another helpful extension would be to generate predicted sleep hours for different types of individuals using the developed regression model. Presenting practical examples like these could make the findings easier to interpret by showing how adjustments in screen time, exercise, or stress levels might affect expected sleep duration in real life.

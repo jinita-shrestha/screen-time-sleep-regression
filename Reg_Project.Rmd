@@ -1,0 +1,184 @@
+---
+title: "Project Report Regression"
+author: "Jinita Shrestha"
+date: "2025-12-04"
+output: html_document
+---
+```{r}
+
+digital <- read.csv(file="ScreenTime vs MentalWellness.csv")
+#head(digital)
+#str(digital)
+digital$gender <- as.factor(digital$gender)
+digital$work_mode <- as.factor(digital$work_mode)
+digital$occupation <- as.factor(digital$occupation)
+digital$sleep_quality_1_5 <- as.factor(digital$sleep_quality_1_5)
+digital$X <- NULL
+digital$user_id <- NULL
+str(digital)
+```
+
+```{r}
+hist(digital$sleep_hours,
+main = "Distribution of Sleep Hours",
+xlab = "Sleep Hours",
+col = "lightblue")
+```
+
+
+```{r}
+fit <- lm(sleep_hours ~  screen_time_hours, data=digital)
+summary(fit)
+```
+
+```{r}
+summary(digital[, c("sleep_hours",
+                 "screen_time_hours",
+                 "work_screen_hours",
+                 "leisure_screen_hours",
+                 "stress_level_0_10",
+                 "exercise_minutes_per_week",
+                 "social_hours_per_week")])
+
+```
+```{r}
+# Sleep vs total screen time
+plot(digital$screen_time_hours, digital$sleep_hours,
+     xlab = "Daily Screen Time (hours)",
+     ylab = "Sleep Hours",
+     main = "Sleep Hours vs Daily Screen Time")
+
+
+
+
+
+```
+
+```{r}
+# Sleep vs work screen hours
+plot(digital$work_screen_hours, digital$sleep_hours,
+     xlab = "Work Screen Time (hours)",
+     ylab = "Sleep Hours",
+     main = "Sleep Hours vs Work Screen Time")
+```
+
+```{r}
+
+# Sleep vs stress level
+plot(digital$stress_level_0_10, digital$sleep_hours,
+     xlab = "Stress Level (0–10)",
+     ylab = "Sleep Hours",
+     main = "Sleep Hours vs Stress Level")
+```
+
+```{r}
+# Correlation between numeric predictors
+numeric_vars <- digital[, sapply(digital, is.numeric)]
+cor(numeric_vars)
+pairs(numeric_vars, lower.panel = NULL)
+
+```
+```{r}
+library(car)
+mod_full_vif <- lm(sleep_hours ~ . - work_screen_hours - leisure_screen_hours, data = digital)
+vif(mod_full_vif)
+```
+Multicollinearity was assessed using Variance Inflation Factors (VIF). Most predictors had VIF values below 5, indicating no major issues. However, stress_level_0_10 (VIF = 9.28), productivity_0_100 (VIF = 7.30), and mental_wellness_index_0_100 (VIF = 16.69) showed moderate to severe multicollinearity. The mental wellness index was removed from the model due to high redundancy with stress and productivity measures. This improved model stability and interpretability while retaining conceptually important predictors.
+
+```{r}
+mod_full <- lm(
+  sleep_hours ~ screen_time_hours +
+    stress_level_0_10 +
+    exercise_minutes_per_week +
+    social_hours_per_week +
+    age +
+    gender +
+    work_mode +
+    occupation +
+    sleep_quality_1_5,
+  data = digital
+)
+
+summary(mod_full)
+
+```
+
+Model Fit & Global F-Test
+
+The multiple regression model including screen time, stress, age, exercise, social hours, gender, work mode, occupation, and sleep quality significantly explained variation in sleep duration (F(16, 383) = 19.35, p < 2.2e-16).
+
+The model had an 𝑅2 =0.447 and an adjusted 𝑅2 = 0.4239 indicating that approximately 42% of the variability in sleep hours was explained by the model.
+```{r}
+par(mfrow=c(1,2))
+plot(mod_full,1)
+plot(mod_full,5)
+par(mfrow=c(1,1))
+
+```
+```{r}
+h <- hatvalues(mod_full)
+which(h > ( 2*17/400) )
+```
+```{r}
+r <- rstandard(mod_full)
+which(abs(r) > 3)
+
+```
+```{r}
+d <- cooks.distance(mod_full)
+which(d>0.5)
+```
+
+```{r}
+mod_step <- step(mod_full, scope = ~ 1,  direction="both")
+summary(mod_step)
+```
+```{r}
+anova(mod_step, mod_full)
+```
+A nested F-test was used to compare the full model with the stepwise-selected reduced model. The test was not statistically significant (F(9, 383) = 0.63, p = 0.7754), indicating that the additional predictors in the full model do not provide a meaningful improvement in model fit.
+
+Therefore, the reduced model was selected as the preferred model because it achieves similar explanatory power while being simpler and more interpretable.
+
+```{r}
+mod_interaction <- lm(
+  sleep_hours ~ screen_time_hours * sleep_quality_1_5 +
+    stress_level_0_10 +
+    exercise_minutes_per_week +
+    age,
+  data = digital
+)
+
+summary(mod_interaction)
+
+
+
+
+```
+```{r}
+anova(mod_step, mod_interaction)
+
+```
+An interaction between daily screen time and sleep quality was included to determine whether screen time influences sleep duration differently based on self-reported sleep quality. All interaction terms were non-significant (p > 0.12), and the model comparison showed that adding the interaction did not significantly improve model fit (F(3,389) = 0.95, p = 0.416).
+
+This indicates that while individuals with higher sleep quality tend to sleep longer overall, the effect of screen time on total sleep duration appears consistent regardless of sleep quality level.
+
+```{r}
+colors <- c("blue", "green", "orange", "red")
+
+plot(digital$screen_time_hours,
+     digital$sleep_hours,
+     col = colors[digital$sleep_quality_1_5],
+     pch = 16,
+     xlab = "Daily Screen Time (hours)",
+     ylab = "Sleep Hours",
+     main = "Sleep vs Screen Time by Sleep Quality (1 = Low, 4 = High)")
+
+legend("topright",
+       legend = levels(digital$sleep_quality_1_5),
+       col = colors,
+       pch = 16,
+       title = "Sleep Quality")
+
+```
+Scatterplot of daily screen time vs. sleep duration, colored by self-reported sleep quality (1 = low, 4 = high). Individuals with higher sleep quality generally report longer sleep durations. However, the slopes appear roughly similar across sleep quality groups, which is consistent with the regression results showing that the interaction between screen time and sleep quality is not statistically significant.
