@@ -33,7 +33,7 @@ Survey of **400 adults** with variables on:
 - More exercise was linked to more sleep, while more screen time and more stress were linked to less.
 
 ## Tools
-R, `car`, R Markdown
+R, R Markdown
 
 ## Files
 - `Project_Report_Regression.Rmd`: code
